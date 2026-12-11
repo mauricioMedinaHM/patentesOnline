@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight, Check, Clock3, Copy, Crown, Flag, Link2, LockKeyhole, Play, RotateCcw,
   Send, Share2, Star, Trophy, UsersRound, X,
@@ -29,36 +29,60 @@ function Scores({ view }: { view: View }) {
   );
 }
 
-function Lobby({ view, room }: Props) {
+function Invitation({ code }: { code: string }) {
   const [message, setMessage] = useState("");
-  const host = view.host === view.me;
-  const waiting = view.players.length < 2;
-  async function invite(copyCode: boolean) {
-    const url = `${location.origin}/?sala=${view.code}`;
+  const [manualCopy, setManualCopy] = useState(false);
+  const url = `${location.origin}/?sala=${code}`;
+  const canShare = typeof navigator.share === "function";
+
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(""), 2600);
+    return () => clearTimeout(timer);
+  }, [message]);
+
+  async function copyLink() {
     try {
-      if (!copyCode && navigator.share) {
-        await navigator.share({ title: "Patentes", text: `¡Jugá conmigo en la sala ${view.code}!`, url });
-        return;
-      }
-      await navigator.clipboard.writeText(copyCode ? view.code : url);
+      await navigator.clipboard.writeText(url);
       play("tap");
-      setMessage(copyCode ? "¡Código copiado!" : "¡Enlace copiado!");
+      setMessage("¡Enlace copiado!");
+    } catch {
+      setManualCopy(true);
+    }
+  }
+
+  async function shareLink() {
+    try {
+      await navigator.share({ title: "Patentes", text: `¡Jugá conmigo a Patentes! Sala ${code}\n${url}` });
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
-      setMessage(`Compartí el código ${view.code}`);
+      await copyLink();
     }
-    setTimeout(() => setMessage(""), 2600);
   }
+
+  return (
+    <div className="invite">
+      <button className="code" onClick={copyLink} aria-label={`Copiar enlace de la sala ${code}`}>{code} <Copy /></button>
+      <div className="share-actions">
+        {canShare && <button className="share" onClick={shareLink}><Share2 /> Compartir</button>}
+        <button className="share" onClick={copyLink}><Link2 /> Copiar enlace</button>
+      </div>
+      {message && <p role="status">{message}</p>}
+      {manualCopy && <label>Copiá este enlace
+        <input readOnly value={url} onClick={event => event.currentTarget.select()} />
+      </label>}
+    </div>
+  );
+}
+
+function Lobby({ view, room }: Props) {
+  const host = view.host === view.me;
+  const waiting = view.players.length < 2;
   return (
     <section className="paper lobby">
       <h2>Sala de espera</h2>
-      <p>Compartí el código para que se sumen tus amigos.</p>
-      <div className="invite">
-        <button className="code" onClick={() => invite(true)} aria-label={`Copiar código ${view.code}`}>{view.code} <Copy /></button>
-        <button className="share" onClick={() => invite(false)}>
-          {message || (typeof navigator.share === "function" ? <><Share2 /> Compartir enlace</> : <><Link2 /> Copiar enlace</>)}
-        </button>
-      </div>
+      <p>Compartí el enlace para que tus amigos entren directo a esta sala.</p>
+      <Invitation code={view.code} />
       <Scores view={view} />
       {room.error && <p role="alert">{room.error}</p>}
       {host && <button disabled={waiting || room.busy} className="button gold" onClick={() => room.request("start")}>
