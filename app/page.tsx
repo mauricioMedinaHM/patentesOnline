@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowLeft, ArrowRight, BookOpen, Check, CirclePlus, KeyRound, LogOut, Music2,
+  ArrowLeft, BookOpen, Check, CirclePlus, KeyRound, LogOut, Music2,
   UsersRound, Volume2, VolumeX, X,
 } from "lucide-react";
 import { play, setMusic, setSound, unlockAudio } from "./audio";
@@ -81,30 +81,41 @@ function Rules({ close }: { close: () => void }) {
 }
 
 function Entry({ room, join, close }: { room: Room; join: boolean; close: () => void }) {
-  const [code, setCode] = useState(room.invite);
+  const invited = join && /^[A-Z0-9]{5}$/.test(room.invite);
+  const [code, setCode] = useState(invited ? room.invite : "");
   const [name, setName] = useState(room.name);
+  const ready = name.trim() && (!join || code.length === 5);
   return (
     <form className="entry" onSubmit={async event => {
       event.preventDefault();
-      if (await room.request(join ? "join" : "create", { name, code }) && !room.invite) close();
+      if (ready && await room.request(join ? "join" : "create", { name, code }) && !room.invite) close();
     }}>
-      <h2 id="heading">{join ? "Unirme a sala" : "Crear sala"}</h2>
-      <label>Tu nombre
-        <input name="name" placeholder="Ingresá tu nombre" required maxLength={24} autoComplete="nickname"
-          value={name} onChange={event => setName(event.target.value)} />
-      </label>
-      {join && <label>Código de sala
+      <h2 id="heading">{invited ? `Sala ${code}` : join ? "Unirme a sala" : "Crear sala"}</h2>
+      {invited && <p>Ingresá tu nombre para sumarte.</p>}
+      {join && !invited && <label>Código de sala
         <div className="code-input">
           <KeyRound />
-          <input name="code" placeholder="ABCDE" required maxLength={5} minLength={5} spellCheck={false}
-            autoComplete="off" value={code} onChange={event => setCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} />
+          <input name="code" placeholder="ABCDE" required minLength={5} spellCheck={false}
+            autoComplete="off" autoCapitalize="characters" autoCorrect="off" enterKeyHint="next"
+            value={code} onChange={event => setCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5))}
+            onKeyDown={event => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                document.getElementById("player-name")?.focus();
+              }
+            }} />
         </div>
       </label>}
+      <div className="name-row">
+        <label htmlFor="player-name">Tu nombre</label>
+        <input id="player-name" name="name" placeholder="Tu nombre" required maxLength={24} autoComplete="nickname"
+          enterKeyHint="done" value={name} onChange={event => setName(event.target.value)} />
+        <button type="submit" disabled={room.busy || !ready} aria-busy={room.busy} className="button gold">
+          <Check aria-hidden="true" />{room.busy ? "…" : "Listo"}
+        </button>
+      </div>
       {!join && <p>Vas a recibir un código para invitar a tus amigos.</p>}
       {room.error && <p role="alert">{room.error}</p>}
-      <button disabled={room.busy || !name.trim() || (join && code.length !== 5)} className="button gold">
-        {room.busy ? "Conectando…" : join ? "Unirme" : "Crear sala"} <ArrowRight />
-      </button>
     </form>
   );
 }
@@ -114,7 +125,6 @@ function Modal({ panel, room, close }: { panel: Panel; room: Room; close: () => 
   useEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
-    dialog.querySelector("input")?.focus();
     return () => dialog.close();
   }, []);
   return (
@@ -122,7 +132,7 @@ function Modal({ panel, room, close }: { panel: Panel; room: Room; close: () => 
       onCancel={event => { event.preventDefault(); close(); }}
       onClick={event => { if (event.target === ref.current) close(); }}>
       <div className="modal-content">
-        <button className="close" onClick={close} aria-label="Cerrar"><X /></button>
+        <button className="close" onClick={close} aria-label="Cerrar" autoFocus><X /></button>
         {panel === "rules" ? <Rules close={close} /> : panel === "leave" ?
           <div className="leave">
             <h2 id="heading">¿Salir de la sala?</h2>
