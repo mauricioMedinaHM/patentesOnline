@@ -9,19 +9,22 @@ Los cuatro WebP de [public/texturas/tarjetas](../public/texturas/tarjetas) tiene
 | `dorso-noche.webp` | 1440 × 498 | La misma ruta de noche. |
 | `caracteres.webp` | 2040 × 1200 | Grilla de 10 columnas y 4 filas. Cada celda mide 204 × 300 px e incluye el relieve y la sombra. |
 
-El frente y los dorsos comparten el mismo contorno. Usá la proporción `480 / 166` para que coincidan al girar la tarjeta. La grilla se lee de izquierda a derecha, de arriba abajo: `0123456789ABCDEFGHIJKLMNÑOPQRSTUVWXYZ`. Las últimas tres celdas están vacías.
+El frente y los dorsos comparten el mismo contorno. Usá la proporción `480 / 166` para que coincidan al girar la tarjeta. La grilla se lee de izquierda a derecha, de arriba abajo: `0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ`. Las patentes no usan la Ñ. Las últimas cuatro celdas están vacías.
 
 ## Ejemplo en React
 
-Pasá tres letras y tres dígitos como cadenas para conservar los ceros iniciales, por ejemplo `letters="AÑO"` y `digits="040"`.
+Este ejemplo para `app/plate.tsx` recibe la patente de la ronda. `digits` es una cadena para conservar los ceros iniciales, como en `RTA 040`.
 
 ```tsx
-const caracteres = "0123456789ABCDEFGHIJKLMNÑOPQRSTUVWXYZ";
+import type { Plate } from "../lib/protocol";
+
+const caracteres = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const ruta = "/texturas/tarjetas";
 
-function Patente({ letters, digits }: { letters: string; digits: string }) {
+export function Patente({ plate }: { plate: Plate }) {
+  const { letters, digits } = plate;
   return (
-    <svg viewBox="0 0 480 166" role="img" aria-label={`Patente ${letters} ${digits}`}>
+    <svg className="plate" viewBox="0 0 480 166" role="img" aria-label={`Patente ${letters} ${digits}`}>
       <image href={`${ruta}/frente.webp`} width="480" height="166" />
       {Array.from(letters.toUpperCase() + digits, (caracter, i) => {
         const n = caracteres.indexOf(caracter);
