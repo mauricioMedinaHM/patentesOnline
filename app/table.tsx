@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowRight, Check, Clock3, Copy, Crown, Flag, Link2, LockKeyhole, Play, RotateCcw,
+  ArrowRight, Check, ChevronDown, Clock3, Copy, Crown, Flag, Link2, LockKeyhole, Minus, Play, Plus, RotateCcw,
   Send, Share2, Star, Trophy, UsersRound, X,
 } from "lucide-react";
-import type { View } from "../lib/protocol";
+import { MAX_ROUNDS, type View } from "../lib/protocol";
 import { Patente } from "./plate";
 import { useCountdown, type Room } from "./use-room";
 import { play } from "./audio";
@@ -75,6 +75,31 @@ function Invitation({ code }: { code: string }) {
   );
 }
 
+const roundCounts = Array.from({ length: MAX_ROUNDS }, (_, index) => index + 1);
+
+function RoundSetting({ view, room }: Props) {
+  const count = view.totalRounds;
+  const change = (totalRounds: number) => room.request("setRounds", { totalRounds });
+  return (
+    <div className="round-setting">
+      <h3 id="round-count"><Flag />Rondas</h3>
+      {view.host === view.me ? <div className="round-picker">
+        <button type="button" className="circle" aria-label="Una ronda menos"
+          disabled={room.busy || count === 1} onClick={() => change(count - 1)}><Minus /></button>
+        <div className="round-select">
+          <select aria-labelledby="round-count" value={count} disabled={room.busy}
+            onChange={event => change(Number(event.target.value))}>
+            {roundCounts.map(n => <option key={n} value={n}>{n}</option>)}
+          </select>
+          <ChevronDown aria-hidden="true" />
+        </div>
+        <button type="button" className="circle gold" aria-label="Una ronda más"
+          disabled={room.busy || count === MAX_ROUNDS} onClick={() => change(count + 1)}><Plus /></button>
+      </div> : <strong aria-live="polite">{count} {count === 1 ? "ronda" : "rondas"}</strong>}
+    </div>
+  );
+}
+
 function Lobby({ view, room }: Props) {
   const host = view.host === view.me;
   const waiting = view.players.length < 2;
@@ -83,6 +108,7 @@ function Lobby({ view, room }: Props) {
       <h2>Sala de espera</h2>
       <p>Compartí el enlace para que tus amigos entren directo a esta sala.</p>
       <Invitation code={view.code} />
+      <RoundSetting room={room} view={view} />
       <Scores view={view} />
       {room.error && <p role="alert">{room.error}</p>}
       {host && <button disabled={waiting || room.busy} className="button gold" onClick={() => room.request("start")}>
@@ -102,7 +128,7 @@ function Round({ view, room, seconds }: Props & { seconds: number }) {
   return (
     <section className="paper round">
       <div className={`round-heading ${seconds <= 10 ? "urgent" : ""}`}>
-        <h2><Flag />{view.round > 10 ? `Desempate ${view.round - 10}` : `Ronda ${view.round} / 10`}</h2>
+        <h2><Flag />{view.round > view.totalRounds ? `Desempate ${view.round - view.totalRounds}` : `Ronda ${view.round} / ${view.totalRounds}`}</h2>
         <strong role="timer"><Clock3 />{seconds} s</strong>
         <div className="track"><div style={{ width: `${Math.min(100, seconds / 0.6)}%` }} /></div>
       </div>
@@ -153,8 +179,8 @@ function Results({ view, room, seconds }: Props & { seconds: number }) {
         <h2>{winner?.id === view.me ? "¡Ganaste!" : `¡Ganó ${winner?.name}!`}</h2>
         <p>Fin de la partida · {winner?.score} puntos</p>
       </> : <>
-        <h2>{view.round > 10 ? "Desempate" : `Ronda ${view.round}`} · Resultados</h2>
-        <p className="next"><ArrowRight /> {view.winner ? "Resultado final" : view.round >= 10 ? "Desempate" : "Próxima ronda"} en {seconds} s</p>
+        <h2>{view.round > view.totalRounds ? "Desempate" : `Ronda ${view.round}`} · Resultados</h2>
+        <p className="next"><ArrowRight /> {view.winner ? "Resultado final" : view.round >= view.totalRounds ? "Desempate" : "Próxima ronda"} en {seconds} s</p>
       </>}
       {view.plate && ranked.length > 0 && <Patente plate={view.plate} />}
       <div className="breakdown">

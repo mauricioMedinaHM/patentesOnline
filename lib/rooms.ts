@@ -1,14 +1,13 @@
 import { createHash, randomBytes, randomInt, randomUUID } from "node:crypto";
-import type { Player, View } from "./protocol";
+import { DEFAULT_ROUNDS, MAX_ROUNDS, type Player, type View } from "./protocol";
 import { roomStore, type RoomStore } from "./store";
 import { generatePlate, judgeWords, normalizeWord } from "./words";
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-const ROUNDS = 10;
 const PLAY_MS = 60_000;
 const RESULTS_MS = 15_000;
 const MAX_PLAYERS = 8;
-const ACTIONS = new Set(["create", "join", "sync", "start", "word", "leave", "rematch"]);
+const ACTIONS = new Set(["create", "join", "sync", "setRounds", "start", "word", "leave", "rematch"]);
 
 type Member = Player & { tokenHash: string; words: string[] };
 type Room = Omit<View, "me" | "host" | "now" | "players" | "words"> & {
@@ -67,6 +66,7 @@ function view(room: Room, me: string, now: number): View {
     players: room.players.map(({ id, name, score }) => ({ id, name, score })),
     phase: room.phase,
     round: room.round,
+    totalRounds: room.totalRounds,
     plate: room.plate,
     deadline: room.deadline,
     now,
@@ -77,12 +77,13 @@ function view(room: Room, me: string, now: number): View {
   };
 }
 
-function lobby(code: string, players: Member[], now: number): Room {
+function lobby(code: string, players: Member[], now: number, totalRounds = DEFAULT_ROUNDS): Room {
   return {
     code,
     players: players.map((p) => ({ ...p, score: 0, words: [] })),
     phase: "lobby",
     round: 0,
+    totalRounds,
     plate: null,
     previousPlates: [],
     deadline: null,
@@ -100,7 +101,7 @@ function leaders(room: Room) {
 }
 
 function beginRound(room: Room, now: number, draw: typeof generatePlate) {
-  room.eligible = room.round < ROUNDS ? room.players.map((p) => p.id) : leaders(room);
+  room.eligible = room.round < room.totalRounds ? room.players.map((p) => p.id) : leaders(room);
   room.phase = "round";
   room.round++;
   room.plate = draw(room.previousPlates);
@@ -122,7 +123,7 @@ function endRound(room: Room, now: number) {
       player.score += points;
       return { playerId: player.id, answers, points };
     });
-  if (room.round >= ROUNDS) {
+  if (room.round >= room.totalRounds) {
     const top = leaders(room);
     if (top.length === 1) room.winner = top[0];
   }
@@ -165,14 +166,14 @@ function leave(room: Room, id: string, now: number) {
   room.eligible = room.eligible.filter((playerId) => playerId !== id);
   room.results = room.results.filter((result) => result.playerId !== id);
   if (room.phase === "lobby") return room;
-  if (!room.eligible.length || room.winner === id) return lobby(room.code, room.players, now);
+  if (!room.eligible.length || room.winner === id) return lobby(room.code, room.players, now, room.totalRounds);
   if (room.eligible.length === 1) {
     room.winner = room.eligible[0];
     if (room.phase === "round") {
       room.phase = "finished";
       room.deadline = null;
     }
-  } else if (room.phase === "results" && room.round >= ROUNDS) {
+  } else if (room.phase === "results" && room.round >= room.totalRounds) {
     const top = leaders(room);
     if (top.length === 1) room.winner = top[0];
   }
@@ -183,7 +184,7 @@ export async function game(input: unknown, options: Options = {}): Promise<Reply
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     throw new GameError("Solicitud inválida.");
   }
-  const { action, code, name, token, word, round } = input as Record<string, unknown>;
+  const { action, code, name, token, word, round, totalRounds } = input as Record<string, unknown>;
   if (typeof action !== "string" || !ACTIONS.has(action)) throw new GameError("Acción desconocida.");
   const { store = roomStore(), clock = Date.now, draw = generatePlate } = options;
   if (action === "create") {
@@ -204,6 +205,7 @@ export async function game(input: unknown, options: Options = {}): Promise<Reply
     const previous = await store.read(key);
     if (previous === null) throw new GameError("La sala no existe o ya venció.", 404);
     let room: Room = JSON.parse(previous);
+    room.totalRounds ??= DEFAULT_ROUNDS;
     const now = clock();
     const deadline = room.deadline;
     const seat = action === "join" ? register(name, room.players) : null;
@@ -220,16 +222,24 @@ export async function game(input: unknown, options: Options = {}): Promise<Reply
           return { view: view(room, me.id, now) };
         }
         break;
+      case "setRounds":
       case "start":
       case "rematch":
         if (room.players[0].id !== me.id) throw new GameError("Solo puede hacerlo el anfitrión.", 403);
-        if (action === "start") {
-          if (room.phase !== "lobby") throw new GameError("La partida ya empezó.", 409);
+        if (action === "rematch") {
+          if (room.phase !== "finished") throw new GameError("La partida todavía no terminó.", 409);
+          room = lobby(key, room.players, now, room.totalRounds);
+          break;
+        }
+        if (room.phase !== "lobby") throw new GameError("La partida ya empezó.", 409);
+        if (action === "setRounds") {
+          if (typeof totalRounds !== "number" || !Number.isInteger(totalRounds) || totalRounds < 1 || totalRounds > MAX_ROUNDS) {
+            throw new GameError(`Elegí entre 1 y ${MAX_ROUNDS} rondas.`);
+          }
+          room.totalRounds = totalRounds;
+        } else {
           if (room.players.length < 2) throw new GameError("Esperá a otro jugador para empezar.", 409);
           beginRound(room, now, draw);
-        } else {
-          if (room.phase !== "finished") throw new GameError("La partida todavía no terminó.", 409);
-          room = lobby(key, room.players, now);
         }
         break;
       case "word":

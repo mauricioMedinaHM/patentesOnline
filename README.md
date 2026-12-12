@@ -4,7 +4,8 @@ Juego de palabras online para 2 a 8 personas. Creá una sala, compartí el enlac
 
 ## Cómo se juega
 
-- Hay 10 rondas simultáneas de 60 segundos. Cada patente tiene tres letras de la A a la Z, **sin Ñ**, y tres dígitos. Pueden repetirse letras o números.
+- El anfitrión elige de 1 a 99 rondas en la sala de espera (10 por defecto). Todos ven la cantidad elegida. No se puede cambiar durante la partida y se conserva para la revancha.
+- Cada ronda dura 60 segundos y todos participan a la vez. Cada patente tiene tres letras de la A a la Z, **sin Ñ**, y tres dígitos. Pueden repetirse letras o números.
 - Escribí una palabra por vez. Las letras deben aparecer en orden, en posiciones diferentes, aunque no estén juntas. Con **CRT 123** sirven *carta*, *cortina* y *acróbata*, pero no *tractor*.
 - El diccionario español admite plurales y verbos conjugados. No distingue mayúsculas, tildes ni diéresis. La Ñ sí se admite en las **palabras** y es distinta de la N. Solo se cuenta una vez cada palabra por persona y por ronda.
 - Cuando termina el tiempo, se revelan las respuestas y el puntaje durante 15 segundos. Cada acierto suma los tres dígitos (mínimo un punto); los errores no restan. Si al final hay empate por el primer puesto, solo juegan quienes empataron hasta que haya un ganador.

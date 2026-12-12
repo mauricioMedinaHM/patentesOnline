@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { play, setMusic, setSound, unlockAudio } from "./audio";
 import { useRoom, type Room } from "./use-room";
+import { DEFAULT_ROUNDS, MAX_ROUNDS } from "../lib/protocol";
 import { Patente } from "./plate";
 import { Table } from "./table";
 
@@ -74,7 +75,7 @@ function Rules({ close }: { close: () => void }) {
         <p>Palabras del diccionario español, incluidos plurales y verbos conjugados. No valen nombres propios, abreviaturas, números ni frases. La Ñ no aparece en las patentes, pero sí vale en las palabras y es distinta de la N. No importan mayúsculas, tildes ni diéresis.</p>
         <p>Si una letra se repite, necesitás usarla dos veces. Cada palabra cuenta una vez por persona y ronda. Todas las respuestas se revelan al terminar el tiempo.</p>
       </details>
-      <p>Gana quien sume más puntos en <b>10 rondas</b>. Si hay empate en el primer puesto, solo quienes empataron siguen jugando hasta que haya un ganador.</p>
+      <p>El anfitrión elige entre <b>1 y {MAX_ROUNDS} rondas</b> en la sala de espera. Si no cambia la cantidad, se juegan {DEFAULT_ROUNDS}. Gana quien sume más puntos. Si hay empate en el primer puesto, solo quienes empataron siguen jugando hasta que haya un ganador.</p>
       <button className="button gold" onClick={close}>¡Entendido!</button>
     </div>
   );
