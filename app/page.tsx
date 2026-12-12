@@ -9,6 +9,7 @@ import { play, setMusic, setSound, unlockAudio } from "./audio";
 import { useRoom, type Room } from "./use-room";
 import { DEFAULT_ROUNDS, MAX_ROUNDS } from "../lib/protocol";
 import { Patente } from "./plate";
+import { isRosario } from "./player-name";
 import { Table } from "./table";
 
 type Panel = "create" | "join" | "rules" | "leave";
@@ -109,8 +110,10 @@ function Entry({ room, join, close }: { room: Room; join: boolean; close: () => 
       </label>}
       <div className="name-row">
         <label htmlFor="player-name">Tu nombre</label>
-        <input id="player-name" name="name" placeholder="Tu nombre" required maxLength={24} autoComplete="nickname"
-          enterKeyHint="done" value={name} onChange={event => setName(event.target.value)} />
+        <div className={isRosario(name) ? "rosario" : undefined}>
+          <input id="player-name" name="name" placeholder="Tu nombre" required maxLength={24} autoComplete="nickname"
+            enterKeyHint="done" value={name} onChange={event => setName(event.target.value)} />
+        </div>
         <button type="submit" disabled={room.busy || !ready} aria-busy={room.busy} className="button gold">
           <Check aria-hidden="true" />{room.busy ? "…" : "Listo"}
         </button>

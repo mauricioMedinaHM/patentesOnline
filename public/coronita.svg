@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 78">
+  <defs>
+    <linearGradient id="oro" x1="0" y1="0" x2=".95" y2=".3">
+      <stop stop-color="#e69213"/>
+      <stop offset=".29" stop-color="#fff29c"/>
+      <stop offset=".55" stop-color="#ffda42"/>
+      <stop offset=".87" stop-color="#eba115"/>
+      <stop offset="1" stop-color="#ffdc4b"/>
+    </linearGradient>
+    <radialGradient id="gema" cx=".3" cy=".22" r=".75">
+      <stop stop-color="#b0ffe8"/>
+      <stop offset=".4" stop-color="#16c4a7"/>
+      <stop offset="1" stop-color="#00716d"/>
+    </radialGradient>
+  </defs>
+  <g stroke="#93540b" stroke-width="3" stroke-linejoin="round">
+    <path fill="#d58b11" d="M13 47Q24 39 30 10Q50 42 70 10Q76 39 87 47V58H13Z"/>
+    <g fill="#ffd33a">
+      <circle cx="30" cy="10" r="5"/>
+      <circle cx="70" cy="10" r="5"/>
+    </g>
+    <path d="M7 22Q33 55 50 12Q67 55 93 22L88 66Q50 79 12 66Z" fill="url(#oro)"/>
+    <path d="M12 61Q50 74 88 61V68Q50 82 12 68Z" fill="url(#oro)"/>
+    <g fill="url(#oro)">
+      <circle cx="7" cy="21" r="5"/>
+      <circle cx="93" cy="21" r="5"/>
+      <circle cx="50" cy="10" r="7"/>
+    </g>
+    <circle cx="50" cy="49" r="10" fill="url(#gema)"/>
+    <g fill="#ed447d" stroke="#ad3e25" stroke-width="2">
+      <circle cx="25" cy="48" r="5.5"/>
+      <circle cx="75" cy="48" r="5.5"/>
+    </g>
+  </g>
+</svg>

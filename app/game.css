@@ -213,6 +213,29 @@ h3 { font-size: 23px }
   gap: 6px 12px;
 }
 .name-row label { grid-column: 1 / -1 }
+.name-row > div { min-width: 0; font-size: 18px; --name-padding: 16px }
+.rosario { position: relative; display: inline-block }
+.scores .rosario, .rosario input { text-transform: capitalize }
+.rosario::first-letter { color: #c34043 }
+.rosario::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  width: 1.04em;
+  aspect-ratio: 100 / 78;
+  left: -.38em;
+  bottom: calc(50% + .24em);
+  background: url(/coronita.svg) center / contain no-repeat;
+  transform: rotate(-19deg);
+  filter: drop-shadow(0 1px 0 #71350035);
+  animation: crown-on .38s cubic-bezier(.25,.85,.45,1.55);
+}
+.name-row .rosario::before { left: calc(var(--name-padding) + 2px - .38em) }
+.results .rosario::before { width: .8em; left: -.27em; bottom: calc(50% + .23em) }
+@keyframes crown-on {
+  from { transform: translateY(-.45em) rotate(-36deg) scale(.65); opacity: 0 }
+}
 .name-row .button {
   padding: 8px 14px;
   min-width: 100px;
@@ -493,7 +516,8 @@ aside.paper { padding: 22px 17px }
   .entry h2 { margin: 0 21px 4px }
   .entry input { padding-block: 13px; font-size: 16px }
   .name-row { column-gap: 10px }
-  .name-row input { padding-inline: 11px }
+  .name-row > div { font-size: 16px; --name-padding: 11px }
+  .name-row input { padding-inline: var(--name-padding) }
   .name-row .button { min-width: 86px; padding: 8px 9px; font-size: 20px; gap: 4px }
   .share-actions { gap: 0 3px; font-size: 15px }
   .share { padding-inline: 4px }
