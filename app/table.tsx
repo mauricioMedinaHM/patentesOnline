@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { MAX_ROUNDS, type View } from "../lib/protocol";
 import { Patente } from "./plate";
+import { PlayerName } from "./player-name";
 import { useCountdown, type Room } from "./use-room";
 import { play } from "./audio";
 
@@ -20,7 +21,7 @@ function Scores({ view }: { view: View }) {
         {ranked.map((player) => (
           <li key={player.id} className={player.id === view.me ? "mine" : ""}>
             <span className={`badge color-${view.players.indexOf(player) % 4}`}>{Array.from(player.name)[0].toUpperCase()}</span>
-            <span className="player">{player.name}{player.id === view.me && <small> (vos)</small>}</span>
+            <span className="player"><PlayerName name={player.name} />{player.id === view.me && <small> (vos)</small>}</span>
             {lobby ? player.id === view.host && <Crown aria-label="Anfitrión" /> : <b>{player.score} <small>pts</small></b>}
           </li>
         ))}
@@ -176,7 +177,7 @@ function Results({ view, room, seconds }: Props & { seconds: number }) {
     <section className="paper results">
       {finished ? <>
         <Trophy className="cup" />
-        <h2>{winner?.id === view.me ? "¡Ganaste!" : `¡Ganó ${winner?.name}!`}</h2>
+        <h2>{winner?.id === view.me ? "¡Ganaste!" : <>¡Ganó <PlayerName name={winner?.name} />!</>}</h2>
         <p>Fin de la partida · {winner?.score} puntos</p>
       </> : <>
         <h2>{view.round > view.totalRounds ? "Desempate" : `Ronda ${view.round}`} · Resultados</h2>
@@ -186,7 +187,7 @@ function Results({ view, room, seconds }: Props & { seconds: number }) {
       <div className="breakdown">
         {ranked.map(result => (
           <div key={result.playerId}>
-            <h3><span className="player">{view.players.find(p => p.id === result.playerId)?.name}{view.me === result.playerId && " (vos)"}</span>
+            <h3><span className="player"><PlayerName name={view.players.find(p => p.id === result.playerId)?.name} />{view.me === result.playerId && " (vos)"}</span>
               <strong>+{result.points} pts</strong></h3>
             {result.answers.length === 0 && <p>Sin respuestas</p>}
             <ul>
