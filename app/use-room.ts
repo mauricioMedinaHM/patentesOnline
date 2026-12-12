@@ -3,8 +3,8 @@ import type { View } from "../lib/protocol";
 import { play } from "./audio";
 
 type Session = { code: string; token: string };
-type Command = "create" | "join" | "start" | "word" | "leave" | "rematch";
-type Fields = { name?: string; word?: string; code?: string; round?: number };
+type Command = "create" | "join" | "setRounds" | "start" | "word" | "leave" | "rematch";
+type Fields = { name?: string; word?: string; code?: string; round?: number; totalRounds?: number };
 
 function storageKey(code: string) {
   return `patentes:${code}`;

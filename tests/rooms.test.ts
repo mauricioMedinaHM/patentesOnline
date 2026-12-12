@@ -71,6 +71,81 @@ test("las salas inactivas vencen", async () => {
   await assert.rejects(play(host), fails(404));
 });
 
+test("solo el anfitrión elige una cantidad entera de rondas en la sala de espera", async () => {
+  const { first, host, play, join, leave } = await setup();
+  assert.equal(first.totalRounds, 10);
+  for (const totalRounds of [0, -1, 100, 3.1, "4", undefined, null, true]) {
+    await assert.rejects(play(host, "setRounds", { totalRounds }), fails(400));
+  }
+  assert.equal((await play(host)).totalRounds, 10);
+  await play(host, "setRounds", { totalRounds: 99 });
+  const guest = await join("Juan");
+  assert.equal((await play(guest.token)).totalRounds, 99);
+  await assert.rejects(play(guest.token, "setRounds", { totalRounds: 1 }), fails(403));
+  await leave(host);
+  assert.equal((await play(guest.token)).totalRounds, 99);
+  await play(guest.token, "setRounds", { totalRounds: 7 });
+  await join("Sol");
+  const start = await play(guest.token, "start");
+  assert.equal(start.totalRounds, 7);
+  await assert.rejects(play(guest.token, "setRounds", { totalRounds: 2 }), fails(409));
+});
+
+test("una partida corta termina después de la última ronda elegida y conserva la cantidad en la revancha", async () => {
+  const { host, join, play, word, tick } = await setup();
+  const guest = await join("Luz");
+  await play(host, "setRounds", { totalRounds: 2 });
+  await play(host, "start");
+  await word(guest.token, "carta");
+  tick(60_000);
+  assert.equal((await play(host)).winner, null);
+  await assert.rejects(play(host, "setRounds", { totalRounds: 1 }), fails(409));
+  tick(15_000);
+  const last = await play(guest.token);
+  assert.equal(last.round, 2);
+  assert.equal(last.totalRounds, 2);
+  tick(75_000);
+  const finished = await play(host);
+  assert.equal(finished.phase, "finished");
+  assert.equal(finished.winner, guest.id);
+  assert.equal((await play(host, "rematch")).totalRounds, 2);
+  await play(host, "setRounds", { totalRounds: 12 });
+  assert.equal((await play(guest.token)).totalRounds, 12);
+});
+
+test("con una ronda, el desempate empieza en la segunda y solo incluye a los líderes", async () => {
+  const { host, first, join, play, word, tick } = await setup();
+  const guest = await join("Luz");
+  const other = await join("Paz");
+  await play(host, "setRounds", { totalRounds: 1 });
+  await play(host, "start");
+  await word(host, "carta");
+  await word(guest.token, "carta");
+  tick(75_000);
+  const extra = await play(other.token);
+  assert.equal(extra.round, 2);
+  assert.deepEqual(extra.eligible, [first.me, guest.id]);
+  await assert.rejects(word(other.token, "carta", 2), fails(403));
+  await word(host, "carta", 2);
+  tick(75_000);
+  assert.equal((await play(host)).winner, first.me);
+});
+
+test("una partida de más de diez rondas no termina antes de tiempo", async () => {
+  const { host, join, play, word, tick } = await setup();
+  const guest = await join("Luz");
+  await play(host, "setRounds", { totalRounds: 11 });
+  await play(host, "start");
+  await word(guest.token, "carta");
+  tick(10 * 75_000);
+  const last = await play(host);
+  assert.equal(last.round, 11);
+  assert.equal(last.phase, "round");
+  assert.equal(last.eligible.length, 2);
+  tick(75_000);
+  assert.equal((await play(host)).winner, guest.id);
+});
+
 test("ingresos simultáneos respetan el límite de ocho y hay un solo inicio", async () => {
   const { join, host, play } = await setup();
   const joins = await Promise.allSettled(Array.from({ length: 10 }, (_, i) => join(`J${i}`)));
